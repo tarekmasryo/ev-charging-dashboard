@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from typing import Any
+from urllib.parse import urlsplit
 
 import pandas as pd
 
@@ -12,6 +13,7 @@ RAW_DEFAULT_URL = (
     "https://raw.githubusercontent.com/tarekmasryo/Global-EV-Charging-Stations/"
     "main/data/charging_station.csv"
 )
+QUERY_SOURCE_HOSTS = {"raw.githubusercontent.com"}
 KAGGLE_DEFAULT_PATH = "/kaggle/input/global-ev-charging-stations/charging_station.csv"
 
 REQUIRED_COLS = {
@@ -39,6 +41,25 @@ def normalize_url(url: str) -> str:
     if "github.com" in u and "/blob/" in u:
         u = u.replace("github.com", "raw.githubusercontent.com").replace("/blob/", "/")
     return u
+
+
+def query_source(value: str | None) -> str | None:
+    """Return the ``?csv=`` source when it is a GitHub-hosted HTTPS file, else None.
+
+    The value comes from the page URL, so the server must not open local paths or
+    arbitrary addresses on a visitor's behalf.
+    """
+    url = normalize_url((value or "").strip())
+    try:
+        parts = urlsplit(url)
+        allowed = (
+            parts.scheme == "https"
+            and parts.hostname in QUERY_SOURCE_HOSTS
+            and parts.port in {None, 443}
+        )
+    except ValueError:
+        return None
+    return url if allowed else None
 
 
 def read_csv(source: Any) -> pd.DataFrame:

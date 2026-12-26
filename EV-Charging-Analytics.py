@@ -27,6 +27,7 @@ from ev_charging_dashboard.data import (
     POP_PATH,
     RAW_DEFAULT_URL,
     REG_PATH,
+    query_source,
 )
 from ev_charging_dashboard.data import (
     load_main as _load_main,
@@ -111,17 +112,21 @@ with st.sidebar:
 
 
 def _default_source() -> str:
+    requested = None
     try:
-        q = st.query_params.get("csv", None)
-        if q:
-            return q
+        requested = st.query_params.get("csv", None)
     except Exception:
         try:
             qp = st.experimental_get_query_params()
             if "csv" in qp and len(qp["csv"]) > 0:
-                return qp["csv"][0]
+                requested = qp["csv"][0]
         except Exception:
             pass
+    if requested:
+        source = query_source(requested)
+        if source:
+            return source
+        st.warning("`?csv=` accepts GitHub-hosted HTTPS files only. Showing the default dataset.")
     try:
         if "DATA_URL" in st.secrets:
             return st.secrets["DATA_URL"]

@@ -115,7 +115,7 @@ The app auto-loads the dataset from the public GitHub raw CSV by default.
 
 You can override the data source in any of the following ways, listed by priority:
 
-1. Query parameter: `?csv=<path_or_url>`
+1. Query parameter: `?csv=<url>` for a CSV hosted on GitHub (`https://github.com/.../blob/...` or `https://raw.githubusercontent.com/...`)
 2. Streamlit secrets file: `.streamlit/secrets.toml`
 
 ```toml
