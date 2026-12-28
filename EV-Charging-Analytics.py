@@ -71,6 +71,8 @@ html, body, [class*="css"] { font-family: "Inter", "Segoe UI", system-ui, -apple
 body { background: var(--bg); color: var(--ink); }
 .block-container { padding-top: .6rem; }
 .section { background: var(--panel); border:1px solid var(--stroke); border-radius:14px; padding:16px; margin:10px 0 18px; }
+.section:empty { display:none; }
+.badge { display:inline-block; margin:0 8px 8px 0; padding:4px 12px; background: var(--panel); border:1px solid var(--stroke); border-radius:999px; color:var(--ink); font-size:13px; }
 .card { background: var(--panel); border:1px solid var(--stroke); border-radius:14px; padding:14px 16px; }
 .card h4 { margin:0; font-size:13px; color:var(--muted); font-weight:600; }
 .card .v { font-size:26px; font-weight:800; margin-top:4px; color:var(--ink); }
