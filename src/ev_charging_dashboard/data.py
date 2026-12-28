@@ -29,6 +29,9 @@ REQUIRED_COLS = {
 POP_PATH = "world_population.csv"
 REG_PATH = "country_region.csv"
 
+# Above any real charger. The public dataset has one record of 1,000,000 kW.
+MAX_STATION_POWER_KW = 5_000.0
+
 TRUE_VALUES = {"1", "true", "t", "yes", "y"}
 FALSE_VALUES = {"0", "false", "f", "no", "n", "", "nan", "none", "null"}
 
@@ -100,6 +103,12 @@ def _canonicalize_columns(df: pd.DataFrame) -> pd.DataFrame:
         return df
 
     return df.rename(columns=rename)
+
+
+def _clean_power(power_kw: pd.Series) -> pd.Series:
+    """Keep plausible power values only, so missing or invalid ones never enter an average."""
+    s = pd.to_numeric(power_kw, errors="coerce")
+    return s.where((s > 0.0) & (s <= MAX_STATION_POWER_KW))
 
 
 def _derive_power_class(power_kw: pd.Series) -> pd.Series:
@@ -179,7 +188,7 @@ def load_main(source: Any) -> pd.DataFrame:
     out = out.dropna(subset=["latitude", "longitude"]).reset_index(drop=True)
 
     out["ports"] = out["ports"].fillna(1).clip(lower=1).astype(int)
-    out["power_kw"] = out["power_kw"].fillna(0.0).clip(lower=0.0)
+    out["power_kw"] = _clean_power(out["power_kw"])
 
     if "is_fast_dc" not in out.columns:
         out["is_fast_dc"] = _derive_is_fast_dc(out["power_kw"])

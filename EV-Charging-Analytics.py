@@ -234,8 +234,10 @@ k2.markdown(
     f"<div class='card'><h4>Total Ports</h4><div class='v'>{int(view_df['ports'].sum()):,}</div></div>",
     unsafe_allow_html=True,
 )
+avg_power = view_df["power_kw"].mean()
+avg_power_text = f"{avg_power:.1f}" if pd.notna(avg_power) else "n/a"
 k3.markdown(
-    f"<div class='card'><h4>Avg Power (kW)</h4><div class='v'>{(view_df['power_kw'].mean() if len(view_df) else 0):.1f}</div></div>",
+    f"<div class='card'><h4>Avg Power (kW)</h4><div class='v'>{avg_power_text}</div></div>",
     unsafe_allow_html=True,
 )
 k4.markdown(
@@ -286,7 +288,13 @@ def page_overview(d):
         figp.update_layout(
             height=320,
             yaxis=dict(title="Share (%)"),
-            yaxis2=dict(title="Cumulative (%)", overlaying="y", side="right", range=[0, 100]),
+            yaxis2=dict(
+                title="Cumulative (%)",
+                overlaying="y",
+                side="right",
+                range=[0, 100],
+                tickmode="auto",
+            ),
         )
         st.plotly_chart(figp, use_container_width=True, config=PLOTLY_CONFIG)
     st.markdown("</div>", unsafe_allow_html=True)
@@ -306,9 +314,23 @@ def page_mix(d):
             color="power_class",
             title="Stations by power class (stacked)",
         )
-        fig.update_layout(height=520, bargap=0.15, legend_title_text="")
+        # Plotly Express gives each color its own offset group, which new Plotly.js draws side by side.
+        fig.update_traces(offsetgroup=None)
+        fig.update_layout(height=520, barmode="stack", bargap=0.15, legend_title_text="")
         st.plotly_chart(fig, use_container_width=True, config=PLOTLY_CONFIG)
     st.markdown("</div>", unsafe_allow_html=True)
+
+
+MAP_COLUMNS = [
+    "longitude",
+    "latitude",
+    "name",
+    "country_code",
+    "city",
+    "ports",
+    "_size",
+    "_power",
+]
 
 
 def page_map(d):
@@ -316,9 +338,11 @@ def page_map(d):
     st.markdown("### Advanced Map")
     d = d.copy()
     d["_size"] = np.sqrt(np.clip(d["ports"], 1, None)) * 600
+    # Missing power must be text here: NaN is not valid JSON for the map.
+    d["_power"] = d["power_kw"].map(lambda v: f"{v:g} kW" if pd.notna(v) else "n/a")
     layer = pdk.Layer(
         "ScatterplotLayer",
-        data=d,
+        data=d[MAP_COLUMNS],
         get_position=["longitude", "latitude"],
         get_radius="_size",
         get_fill_color=[30, 136, 229, 160],
@@ -336,10 +360,10 @@ def page_map(d):
     )
     st.pydeck_chart(
         pdk.Deck(
-            map_style="mapbox://styles/mapbox/dark-v11",
+            map_style=None,  # Follow the app theme; Mapbox styles need an access token.
             initial_view_state=view,
             layers=[layer],
-            tooltip={"text": "{name}\n{country_code} {city}\nPorts: {ports}\nPower: {power_kw}"},
+            tooltip={"text": "{name}\n{country_code} {city}\nPorts: {ports}\nPower: {_power}"},
         ),
         use_container_width=True,
     )
@@ -399,7 +423,9 @@ def page_insights(d):
     figp.update_layout(
         height=360,
         yaxis=dict(title="Share (%)"),
-        yaxis2=dict(title="Cumulative (%)", overlaying="y", side="right", range=[0, 100]),
+        yaxis2=dict(
+            title="Cumulative (%)", overlaying="y", side="right", range=[0, 100], tickmode="auto"
+        ),
     )
     st.plotly_chart(figp, use_container_width=True, config=PLOTLY_CONFIG)
     X, L, gini = lorenz_curve(g["total_ports"])
